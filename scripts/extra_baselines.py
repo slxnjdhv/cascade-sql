@@ -8,6 +8,7 @@ Scores (higher = more confident that the returned query is correct):
 * learned post-generation scorer in the style of FrugalGPT (Chen et al. 2023): a logistic regression on
   TF-IDF features of the question and the returned SQL, fitted on g_train and Platt-calibrated on calib.
 
+Escalation ties (scores with few distinct values) are broken by a fixed random draw (policy.budget_decisions, seed 0).
 Also conformal risk control (Angelopoulos et al., ICLR 2024) for the answer/abstain policy, controlling the
 share of all questions that are answered wrongly.
 
@@ -41,17 +42,22 @@ def entropy(ps):
     return float(-(ps * np.log(ps)).sum())
 
 
-def sem_entropy(rec, weighted):
+def sem_entropy(rec, weighted, executing_only=False):
+    """Entropy over execution-result clusters of the five candidates.
+    weighted: cluster mass = sum of length-normalised sequence probabilities exp(mean token log-prob),
+    following Kuhn et al. (unnormalised sequence probabilities would let the shortest candidate dominate).
+    executing_only: ignore candidates that fail to execute; if none executes, return the maximum, log(5).
+    Otherwise each failed candidate forms its own cluster."""
     clusters = defaultdict(float)
-    logw = []
     for i, c in enumerate(rec["candidates"]):
-        lp, n = c.get("logprob"), c.get("n_tokens") or 0
-        logw.append((lp if lp is not None else -5.0) * max(n, 1))
-    m = max(logw)
-    w = [math.exp(v - m) for v in logw]
-    for i, c in enumerate(rec["candidates"]):
-        key = c["result_hash"] if (c.get("exec_ok") and c.get("result_hash") is not None) else f"fail{i}"
-        clusters[key] += w[i] if weighted else 1.0
+        ok = c.get("exec_ok") and c.get("result_hash") is not None
+        if executing_only and not ok:
+            continue
+        lp = c.get("logprob")
+        w = math.exp(lp if lp is not None else -5.0) if weighted else 1.0
+        clusters[c["result_hash"] if ok else f"fail{i}"] += w
+    if not clusters:
+        return math.log(len(rec["candidates"]))
     return entropy(list(clusters.values()))
 
 
@@ -85,7 +91,9 @@ def scores_for(recs, gate, frugal):
         "Hybrid gate (ours)": gate.predict(X),
         "Execution consistency": X[:, ALL_FEATURES.index("f1_top_share")],
         "Semantic entropy (discrete)": -np.array([sem_entropy(r, False) for r in rk]),
+        "Semantic entropy (discrete, executing only)": -np.array([sem_entropy(r, False, True) for r in rk]),
         "Semantic entropy (prob.-weighted)": -np.array([sem_entropy(r, True) for r in rk]),
+        "Executable share": X[:, ALL_FEATURES.index("f6_exec_ok")],
         "Learned text scorer (FrugalGPT-style)": frugal(rk),
         "SAC-Prod": np.nan_to_num(X[:, ALL_FEATURES.index("l_sac_prod")], nan=0.0),
     }
@@ -116,7 +124,7 @@ for seed, local in ((0, SM), (1, SM), (0, SM05)):
     gc = np.array([L[r["qid"]]["labels"]["orig"] or 0 for r in rk])
     g = S["Hybrid gate (ours)"]
     print(f"\n## {local}, seed {seed}, BIRD Mini-Dev test (n={len(y)})\n")
-    print("| signal | AUROC [95% CI] | area | area − gate [95% CI] |\n|---|---|---|---|")
+    print("| signal | AUROC [95% CI] | AUPRC(wrong) | ECE | Brier | area | area − gate [95% CI] |\n|---|---|---|---|---|---|---|")
     for name, s in S.items():
         auc = M.bootstrap_ci(lambda i: roc_auc_score(y[i], s[i]), len(y), n_boot=NB)
         ar = area(s, y, gc)
@@ -126,7 +134,11 @@ for seed, local in ((0, SM), (1, SM), (0, SM05)):
         else:
             d = M.bootstrap_ci(lambda i: area(s[i], y[i], gc[i]) - area(g[i], y[i], gc[i]), len(y), n_boot=NB)
             dtxt = f"{d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}]"
-        print(f"| {name} | {100 * auc[0]:.1f} [{100 * auc[1]:.1f}, {100 * auc[2]:.1f}] | {ar:.3f} | {dtxt} |")
+        q = M.signal_quality(s, y)
+        is_prob = name.startswith(("Hybrid", "Learned", "Execution consistency"))
+        f = lambda v: f"{100 * v:.1f}" if (is_prob and v == v) else "-"
+        print(f"| {name} | {100 * auc[0]:.1f} [{100 * auc[1]:.1f}, {100 * auc[2]:.1f}] | {100 * q['auprc_wrong']:.1f} | "
+              f"{f(q['ece'])} | {f(q['brier'])} | {ar:.3f} | {dtxt} |")
         out[f"{local}.s{seed}.{name}"] = {"auroc": auc, "area": ar, "d_area": None if name.startswith("Hybrid") else d}
 
     if local == SM and seed == 0:

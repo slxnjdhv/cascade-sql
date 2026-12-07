@@ -64,6 +64,7 @@ export PYTHONPATH=src
 .venv/bin/python scripts/three_way.py --local qwen-coder-1.5b-mlx --large qwen-coder-3b-mlx   # two-stage policy
 .venv/bin/python scripts/certificate_crossfit.py --local qwen-coder-1.5b-mlx                  # exchangeable control
 .venv/bin/python scripts/transfer_spider.py                                                    # E5 transfer
+.venv/bin/python scripts/extra_baselines.py                                                   # semantic entropy, FrugalGPT-style scorer, conformal risk control
 .venv/bin/python scripts/export_errors.py --local qwen-coder-1.5b-mlx    # 50 confident-but-wrong cases (hand-labelled CSV)
 .venv/bin/python scripts/draw_method.py ../paper/figures/method_overview
 ```

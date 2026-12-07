@@ -40,6 +40,20 @@ models:
     top_k: 0
     generation: {n_samples: 0, prompt_style: maleki, max_tokens: 256, repair: greedy}
 
+  # ---- added in revision (2026-12-07), after reviewer feedback ----
+  qwen-coder-3b-sc-mlx:                     # 3B with the SAME sampling budget as the small model (fair baseline)
+    kind: mlx
+    model: mlx-community/Qwen2.5-Coder-3B-Instruct-4bit
+    top_k: 10
+    generation: {n_samples: 4, temperature: 0.7, prompt_style: maleki, max_tokens: 256, repair: greedy}
+
+  granite-2b-mlx:                           # independent model family (IBM Granite 3.3, Apache-2.0)
+    kind: mlx
+    model: mlx-community/granite-3.3-2b-instruct-4bit
+    top_k: 10
+    prefill_step: 128
+    generation: {n_samples: 4, temperature: 0.7, prompt_style: maleki, max_tokens: 256, repair: greedy}
+
   # ---------------- GPU server (optional; served with: vllm serve <hf-id> --max-model-len 16384)
   omnisql-7b:
     kind: openai

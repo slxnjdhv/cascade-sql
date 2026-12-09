@@ -212,6 +212,10 @@ class MLX(Backend):
         self._cache = None
         self._offset = 0
         self._last = None
+        # bound MLX's pool of freed GPU buffers; on an 8 GB machine it otherwise grows across
+        # questions until Metal reports out-of-memory (affects memory only, not outputs)
+        import mlx.core as mx
+        mx.set_cache_limit(256 * 1024 * 1024)
 
     def _decode1(self, tid: int) -> str:
         s = self._dec.get(tid)
@@ -242,6 +246,8 @@ class MLX(Backend):
             else:
                 start = 0
         if start == 0:
+            self._cache = None          # release the previous question's KV cache first
+            mx.clear_cache()
             self._cache = make_prompt_cache(self.model)
         for i in range(start, len(pre), self.prefill_step):
             self.model(mx.array(pre[i:i + self.prefill_step])[None], cache=self._cache)

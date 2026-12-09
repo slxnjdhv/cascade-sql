@@ -25,8 +25,9 @@ def area(s, lc, gc):
 
 
 print("# Seed stability (1.5B -> 3B, test_b, original labels)\n")
-print("| seed | B2 acc | area gate | area consistency | area router | gate−cons [95% CI] | gate−router [95% CI] |")
-print("|---|---|---|---|---|---|---|")
+print("| seed | B2 acc | gate AUROC | area gate | area consistency | area router | gate−cons [95% CI] | gate−router [95% CI] |")
+print("|---|---|---|---|---|---|---|---|")
+rows = []
 for s in a.seeds:
     gate = Gate.load(f"{R}/gates/{a.local}.seed{s}/gate.pkl")
     router = pickle.load(open(f"{R}/gates/{a.local}.seed{s}/router.pkl", "rb"))
@@ -40,5 +41,13 @@ for s in a.seeds:
     pr = router.predict(texts, Xp)
     dc = M.bootstrap_ci(lambda i: area(p[i], y[i], gc[i]) - area(f1[i], y[i], gc[i]), len(y), n_boot=2000)
     dr = M.bootstrap_ci(lambda i: area(p[i], y[i], gc[i]) - area(pr[i], y[i], gc[i]), len(y), n_boot=2000)
-    print(f"| {s} | {100*y.mean():.1f} | {area(p, y, gc):.3f} | {area(f1, y, gc):.3f} | {area(pr, y, gc):.3f} | "
+    from sklearn.metrics import roc_auc_score; au = roc_auc_score(y, p)
+    rows.append([100*y.mean(), 100*au, area(p, y, gc), area(f1, y, gc), area(pr, y, gc), dc[0], dr[0]])
+    print(f"| {s} | {100*y.mean():.1f} | {100*au:.1f} | {area(p, y, gc):.3f} | {area(f1, y, gc):.3f} | {area(pr, y, gc):.3f} | "
           f"{dc[0]:+.4f} [{dc[1]:+.4f}, {dc[2]:+.4f}] | {dr[0]:+.4f} [{dr[1]:+.4f}, {dr[2]:+.4f}] |")
+
+A = np.array(rows)
+if len(A) > 1:
+    m, sd = A.mean(0), A.std(0, ddof=1)
+    print(f"| mean ± SD | {m[0]:.1f} ± {sd[0]:.1f} | {m[1]:.1f} ± {sd[1]:.1f} | {m[2]:.3f} ± {sd[2]:.3f} | "
+          f"{m[3]:.3f} ± {sd[3]:.3f} | {m[4]:.3f} ± {sd[4]:.3f} | {m[5]:+.4f} ± {sd[5]:.4f} | {m[6]:+.4f} ± {sd[6]:.4f} |")

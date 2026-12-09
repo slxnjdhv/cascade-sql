@@ -43,7 +43,7 @@ def score(correct, wrong):  # per-question contribution to RS_1
 print("# Paired bootstrap (2,000 resamples over test questions)\n")
 print("| seed | labels | RS1 two-stage | RS1 B8 | difference [95% CI] | gate area − random area [95% CI] |")
 print("|---|---|---|---|---|---|")
-for seed in (0, 1):
+for seed in (0, 1, 2):
     gate = Gate.load(f"{R}/gates/{SM}.seed{seed}/gate.pkl")
     ca = list(load(R, SM, "calib", seed).values())
     te = list(load(R, SM, "test_b", seed).values())

@@ -1,0 +1,133 @@
+{
+ "stats": {
+  "binary_top": {
+   "n": 50,
+   "first_pos": 14,
+   "second_pos": 14,
+   "agree": 0.84,
+   "kappa": 0.6031746031746031
+  },
+  "binary_random": {
+   "n": 50,
+   "first_pos": 2,
+   "second_pos": 2,
+   "agree": 0.96,
+   "kappa": 0.4791666666666668
+  },
+  "binary_all": {
+   "n": 100,
+   "first_pos": 16,
+   "second_pos": 16,
+   "agree": 0.9,
+   "kappa": 0.6279761904761905
+  },
+  "fine_top": {
+   "n": 50,
+   "agree": 0.68,
+   "kappa": 0.6163069544364509
+  },
+  "binary_all_defensible": {
+   "agree": 0.88,
+   "kappa": 0.5945945945945945,
+   "second_pos": 20
+  }
+ },
+ "disagreements": [
+  [
+   "C004",
+   "bird_1144",
+   "reference/evidence error",
+   "EQUIV"
+  ],
+  [
+   "C011",
+   "bird_219",
+   "nested logic/semantics",
+   "EVID"
+  ],
+  [
+   "C016",
+   "bird_197",
+   "nested logic/semantics",
+   "REF"
+  ],
+  [
+   "C020",
+   "bird_937",
+   "missing/wrong filter",
+   "LINK"
+  ],
+  [
+   "C027",
+   "bird_1124",
+   "aggregation/DISTINCT/grouping",
+   "PROJ"
+  ],
+  [
+   "C031",
+   "bird_408",
+   "nested logic/semantics",
+   "FILT"
+  ],
+  [
+   "C034",
+   "bird_1427",
+   "reference/evidence error",
+   "FILT"
+  ],
+  [
+   "C041",
+   "bird_480",
+   "missing/wrong filter",
+   "LINK"
+  ],
+  [
+   "C049",
+   "bird_1114",
+   "output format/type",
+   "FILT"
+  ],
+  [
+   "C050",
+   "bird_1136",
+   "nested logic/semantics",
+   "FILT"
+  ],
+  [
+   "C064",
+   "bird_1247",
+   "reference/evidence error",
+   "AGG"
+  ],
+  [
+   "C066",
+   "bird_220",
+   "aggregation/DISTINCT/grouping",
+   "PROJ"
+  ],
+  [
+   "C073",
+   "bird_1107",
+   "nested logic/semantics",
+   "REF"
+  ],
+  [
+   "C076",
+   "bird_875",
+   "wrong projection",
+   "LINK"
+  ],
+  [
+   "C086",
+   "bird_571",
+   "reference/evidence error",
+   "AGG"
+  ],
+  [
+   "C097",
+   "bird_218",
+   "nested logic/semantics",
+   "EVID"
+  ]
+ ]
+}

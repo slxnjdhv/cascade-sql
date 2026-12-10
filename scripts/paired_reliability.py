@@ -19,7 +19,10 @@ import importlib.util, os, sys
 spec = importlib.util.spec_from_file_location("tw", os.path.join(os.path.dirname(__file__), "three_way.py"))
 tw = importlib.util.module_from_spec(spec); spec.loader.exec_module(tw)
 
-R, SM, LG, KAPPA, LAM = "results", "qwen-coder-1.5b-mlx", "qwen-coder-3b-mlx", 0.1, 1
+import os as _os
+R, LG, KAPPA, LAM = "results", "qwen-coder-3b-mlx", 0.1, 1
+SM = _os.environ.get("LOCAL", "qwen-coder-1.5b-mlx")
+SEEDS = tuple(int(x) for x in _os.environ.get("SEEDS", "0,1,2").split(","))
 RATES = tuple(np.linspace(0, 1, 21))
 Lca = {r["qid"]: r for r in load(R, LG, "calib", 0).values()}
 Lte = {r["qid"]: r for r in load(R, LG, "test_b", 0).values()}
@@ -43,7 +46,7 @@ def score(correct, wrong):  # per-question contribution to RS_1
 print("# Paired bootstrap (2,000 resamples over test questions)\n")
 print("| seed | labels | RS1 two-stage | RS1 B8 | difference [95% CI] | gate area − random area [95% CI] |")
 print("|---|---|---|---|---|---|")
-for seed in (0, 1, 2):
+for seed in SEEDS:
     gate = Gate.load(f"{R}/gates/{SM}.seed{seed}/gate.pkl")
     ca = list(load(R, SM, "calib", seed).values())
     te = list(load(R, SM, "test_b", seed).values())
